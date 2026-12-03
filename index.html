@@ -63,6 +63,12 @@
             background: transparent;
         }
 
+        /* Regla extra para la estructura interna de PDF.js */
+        .annotation-layer .linkAnnotation > a {
+            pointer-events: auto;
+            cursor: pointer;
+        }
+
         .annotation-layer a:hover {
             background: rgba(0, 100, 255, 0.1);
         }
@@ -90,6 +96,8 @@
                     eventBus: eventBus,
                     externalLinkTarget: 2 // Abrir enlaces en nueva pestaña
                 });
+                // Vincular el documento al linkService para que resuelva los enlaces
+                linkService.setDocument(pdf, null);
 
                 for (let i = 1; i <= pdf.numPages; i++) {
                     const page = await pdf.getPage(i);
