@@ -100,8 +100,8 @@
 
                 for (let i = 1; i <= pdf.numPages; i++) {
                     const page = await pdf.getPage(i);
+                    // Único viewport, escala 1.5, para canvas y anotaciones
                     const viewport = page.getViewport({ scale: 1.5 });
-                    const viewportForAnnotations = page.getViewport({ scale: 1.0 });
 
                     const pageWrapper = document.createElement('div');
                     pageWrapper.className = 'page-wrapper';
@@ -114,10 +114,8 @@
 
                     const annotationLayerDiv = document.createElement('div');
                     annotationLayerDiv.className = 'annotation-layer';
-                    annotationLayerDiv.style.width = viewportForAnnotations.width + 'px';
-                    annotationLayerDiv.style.height = viewportForAnnotations.height + 'px';
-                    annotationLayerDiv.style.transform = 'scale(1.5)';
-                    annotationLayerDiv.style.transformOrigin = 'top left';
+                    annotationLayerDiv.style.width = viewport.width + 'px';
+                    annotationLayerDiv.style.height = viewport.height + 'px';
                     pageWrapper.appendChild(annotationLayerDiv);
 
                     container.appendChild(pageWrapper);
@@ -130,7 +128,7 @@
                         const annotationLayer = new pdfjsLib.AnnotationLayer({
                             div: annotationLayerDiv,
                             page: page,
-                            viewport: viewportForAnnotations.clone({ dontFlip: true }),
+                            viewport: viewport.clone({ dontFlip: true }),
                             linkService: linkService,
                             downloadManager: null
                         });
@@ -139,7 +137,7 @@
                             annotations: annotations,
                             div: annotationLayerDiv,
                             page: page,
-                            viewport: viewportForAnnotations.clone({ dontFlip: true }),
+                            viewport: viewport.clone({ dontFlip: true }),
                             linkService: linkService,
                             downloadManager: null
                         });
