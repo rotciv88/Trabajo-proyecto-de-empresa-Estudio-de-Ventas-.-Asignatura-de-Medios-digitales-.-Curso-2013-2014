@@ -114,11 +114,18 @@
                     const annotations = await page.getAnnotations();
 
 // Usar pdfjsLib.AnnotationLayer (no pdfjsViewer)
-                    const annotationLayer = new pdfjsLib.AnnotationLayer({
+                   // Dentro del bucle for, después de await page.render(...)
+                    const annotations = await page.getAnnotations();
+
+// Llamada correcta al método estático render
+                    await pdfjsLib.AnnotationLayer.render({
+                    viewport: viewport.clone({ dontFlip: true }),
                     div: annotationLayerDiv,
-                    viewport: viewport,
-                    linkService: linkService
-                    });
+                    annotations: annotations,
+                    page: page,                 // <-- Clave: debe ir aquí
+                    linkService: linkService,
+                    downloadManager: null       // Añadido por seguridad para esta versión
+                });
 
                     await annotationLayer.render({
                     viewport: viewport.clone({ dontFlip: true }),
