@@ -26,6 +26,7 @@
             width: 100%;
             height: 90vh;
             overflow-y: auto;
+            overflow-x: hidden;
             text-align: center;
             padding: 10px;
             box-sizing: border-box;
@@ -36,11 +37,12 @@
             display: inline-block;
             margin-bottom: 15px;
             box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            max-width: 100%;
         }
 
         .page-wrapper canvas {
             display: block;
-            max-width: 100%;
+            width: 100%;
             height: auto;
             position: relative;
             z-index: 1;
@@ -62,6 +64,15 @@
             background: transparent;
             z-index: 3;
         }
+
+        @media (max-width: 600px) {
+            #pdf-container {
+                padding: 4px;
+            }
+            .page-wrapper {
+                margin-bottom: 10px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -73,15 +84,29 @@
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
 
         const pdfUrl = 'Ventas.pdf';
+        let currentRenderTask = null; // Para cancelar renderizados anteriores si se gira rápido
 
         async function renderPDFWithLinks() {
+            const container = document.getElementById('pdf-container');
+
+            // Cancelar renderizado anterior si existe (evita solapamientos al girar)
+            if (currentRenderTask && typeof currentRenderTask.cancel === 'function') {
+                try { currentRenderTask.cancel(); } catch (e) {}
+            }
+
+            // Limpiar el contenedor antes de volver a renderizar
+            container.innerHTML = '';
+
             try {
                 const pdf = await pdfjsLib.getDocument(pdfUrl).promise;
-                const container = document.getElementById('pdf-container');
+                const containerWidth = container.clientWidth - 20; // padding izq + der
 
                 for (let i = 1; i <= pdf.numPages; i++) {
                     const page = await pdf.getPage(i);
-                    const viewport = page.getViewport({ scale: 1.5 });
+
+                    const baseViewport = page.getViewport({ scale: 1.0 });
+                    const scale = containerWidth / baseViewport.width;
+                    const viewport = page.getViewport({ scale: scale });
 
                     const pageWrapper = document.createElement('div');
                     pageWrapper.className = 'page-wrapper';
@@ -100,18 +125,19 @@
 
                     container.appendChild(pageWrapper);
 
-                    await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+                    // Guardar la tarea de render para poder cancelarla si se gira
+                    const renderTask = page.render({ canvasContext: ctx, viewport: viewport });
+                    currentRenderTask = renderTask;
+                    await renderTask.promise;
 
                     const annotations = await page.getAnnotations();
 
                     annotations.forEach(annot => {
-                        // Solo procesar enlaces con URL externa
                         if (annot.subtype !== 'Link' || !annot.url) return;
 
                         const rect = annot.rect;
                         if (!rect || rect.length < 4) return;
 
-                        // Convertir coordenadas PDF a coordenadas de viewport
                         const [x1, y1, x2, y2] = rect;
                         const point1 = viewport.convertToViewportPoint(x1, y1);
                         const point2 = viewport.convertToViewportPoint(x2, y2);
@@ -121,10 +147,8 @@
                         const width = Math.abs(point2[0] - point1[0]);
                         const height = Math.abs(point2[1] - point1[1]);
 
-                        // Saltar enlaces con área cero
                         if (width === 0 || height === 0) return;
 
-                        // Crear el <a> manualmente
                         const link = document.createElement('a');
                         link.href = annot.url;
                         link.target = '_blank';
@@ -150,11 +174,33 @@
                     });
                 }
             } catch (e) {
+                if (e.name === 'RenderingCancelledException') {
+                    // Render cancelado por un giro rápido, no es un error real
+                    return;
+                }
                 console.error('Error al cargar PDF:', e);
                 document.getElementById('pdf-container').innerHTML = '<p>No se pudo cargar la presentación.</p>';
             }
         }
 
+        // Debounce: espera 250ms tras el último resize/orientationchange
+        function debounce(func, wait) {
+            let timeout;
+            return function(...args) {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => func.apply(this, args), wait);
+            };
+        }
+
+        const reRender = debounce(() => {
+            renderPDFWithLinks();
+        }, 250);
+
+        // Re-renderizar al girar el dispositivo o cambiar el tamaño de la ventana
+        window.addEventListener('resize', reRender);
+        window.addEventListener('orientationchange', reRender);
+
+        // Render inicial
         renderPDFWithLinks();
     </script>
 
