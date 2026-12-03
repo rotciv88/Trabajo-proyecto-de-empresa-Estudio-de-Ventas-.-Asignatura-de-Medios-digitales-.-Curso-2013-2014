@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+    <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
@@ -110,18 +110,23 @@
 
                     await page.render({ canvasContext: ctx, viewport: viewport }).promise;
 
-                   // Dentro del bucle for, después de await page.render(...)
+                 // Dentro del bucle for, después de await page.render(...)
                     const annotations = await page.getAnnotations();
 
-// Llamada correcta al método estático render
-                    await pdfjsViewer.AnnotationLayer.render({
+// Usar pdfjsLib.AnnotationLayer (no pdfjsViewer)
+                    const annotationLayer = new pdfjsLib.AnnotationLayer({
+                    div: annotationLayerDiv,
+                    viewport: viewport,
+                    linkService: linkService
+                    });
+
+                    await annotationLayer.render({
                     viewport: viewport.clone({ dontFlip: true }),
                     div: annotationLayerDiv,
                     annotations: annotations,
                     page: page,
                     linkService: linkService
-
-                    });
+                });
                 }
             } catch (e) {
                 console.error('Error al cargar PDF:', e);
