@@ -44,6 +44,8 @@
             display: block;
             max-width: 100%;
             height: auto;
+            position: relative;
+            z-index: 1;
         }
 
         .annotation-layer {
@@ -53,6 +55,7 @@
             right: 0;
             bottom: 0;
             pointer-events: none;
+            z-index: 2;
         }
 
         .annotation-layer a {
@@ -61,9 +64,9 @@
             position: absolute;
             cursor: pointer;
             background: transparent;
+            z-index: 3;
         }
 
-        /* Regla extra para la estructura interna de PDF.js */
         .annotation-layer .linkAnnotation > a {
             pointer-events: auto !important;
             cursor: pointer !important;
@@ -90,13 +93,11 @@
                 const pdf = await pdfjsLib.getDocument(pdfUrl).promise;
                 const container = document.getElementById('pdf-container');
 
-                // Crear eventBus y linkService UNA sola vez, antes del bucle
                 const eventBus = new pdfjsViewer.EventBus();
                 const linkService = new pdfjsViewer.PDFLinkService({
                     eventBus: eventBus,
-                    externalLinkTarget: 2 // Abrir enlaces en nueva pestaña
+                    externalLinkTarget: 2
                 });
-                // Vincular el documento al linkService para que resuelva los enlaces
                 linkService.setDocument(pdf, null);
 
                 for (let i = 1; i <= pdf.numPages; i++) {
@@ -114,16 +115,14 @@
 
                     const annotationLayerDiv = document.createElement('div');
                     annotationLayerDiv.className = 'annotation-layer';
-                  //  annotationLayerDiv.style.width = viewport.width + 'px';
-                   // annotationLayerDiv.style.height = viewport.height + 'px';
+                    annotationLayerDiv.style.width = viewport.width + 'px';
+                    annotationLayerDiv.style.height = viewport.height + 'px';
                     pageWrapper.appendChild(annotationLayerDiv);
 
                     container.appendChild(pageWrapper);
 
-                    // Renderizar el canvas (la imagen del PDF)
                     await page.render({ canvasContext: ctx, viewport: viewport }).promise;
 
-                    // Renderizar la capa de anotaciones (solo si hay enlaces)
                     const annotations = await page.getAnnotations();
 
                     if (annotations.length > 0) {
@@ -150,13 +149,6 @@
                 document.getElementById('pdf-container').innerHTML = '<p>No se pudo cargar la presentación.</p>';
             }
         }
-
-        // Protección anticopia (comentada temporalmente para probar)
-        // document.addEventListener('contextmenu', e => e.preventDefault());
-        // document.addEventListener('selectstart', e => e.preventDefault());
-        // ['copy', 'cut'].forEach(event => {
-        //     document.addEventListener(event, e => e.preventDefault());
-        // });
 
         renderPDFWithLinks();
     </script>
