@@ -110,30 +110,25 @@
 
                     await page.render({ canvasContext: ctx, viewport: viewport }).promise;
 
-                 // Dentro del bucle for, después de await page.render(...)
-                  //  const annotations = await page.getAnnotations();
+                // Obtener anotaciones (solo una vez)
+const annotations = await page.getAnnotations();
 
-// Usar pdfjsLib.AnnotationLayer (no pdfjsViewer)
-                   // Dentro del bucle for, después de await page.render(...)
-                    const annotations = await page.getAnnotations();
+// Crear la instancia de AnnotationLayer (clase, no objeto estático)
+const annotationLayer = new pdfjsLib.AnnotationLayer({
+    div: annotationLayerDiv,
+    page: page,                         // Clave: page debe ir en el constructor
+    viewport: viewport.clone({ dontFlip: true })
+});
 
-// Llamada correcta al método estático render
-                    await pdfjsLib.AnnotationLayer.render({
-                    viewport: viewport.clone({ dontFlip: true }),
-                    div: annotationLayerDiv,
-                    annotations: annotations,
-                    page: page,                 // <-- Clave: debe ir aquí
-                    linkService: linkService,
-                    downloadManager: null       // Añadido por seguridad para esta versión
-                });
-
-                //    await annotationLayer.render({
-               //     viewport: viewport.clone({ dontFlip: true }),
-                 //   div: annotationLayerDiv,
-                   // annotations: annotations,
-                   // page: page,
-                   // linkService: linkService
-               // });
+// Llamar al método render de la instancia
+await annotationLayer.render({
+    annotations: annotations,
+    div: annotationLayerDiv,
+    page: page,
+    viewport: viewport.clone({ dontFlip: true }),
+    linkService: linkService,
+    downloadManager: null
+});
                 }
             } catch (e) {
                 console.error('Error al cargar PDF:', e);
