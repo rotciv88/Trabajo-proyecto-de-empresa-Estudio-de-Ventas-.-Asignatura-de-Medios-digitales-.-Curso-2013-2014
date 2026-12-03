@@ -11,8 +11,6 @@
     <meta property="og:url" content="https://rotciv88.github.io/Trabajo-proyecto-de-empresa-Estudio-de-Ventas-.-Asignatura-de-Medios-digitales-.-Curso-2013-2014/">
     <meta property="og:image" content="https://rotciv88.github.io/Trabajo-proyecto-de-empresa-Estudio-de-Ventas-.-Asignatura-de-Medios-digitales-.-Curso-2013-2014-/Ventas.jpg">
 
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf_viewer.min.css">
-
     <style>
         body {
             margin: 0;
@@ -64,15 +62,6 @@
             background: transparent;
             z-index: 3;
         }
-
-        .annotation-layer .linkAnnotation > a {
-            pointer-events: auto !important;
-            cursor: pointer !important;
-        }
-
-        .annotation-layer a:hover {
-            background: rgba(0, 100, 255, 0.1);
-        }
     </style>
 </head>
 <body>
@@ -80,7 +69,6 @@
     <div id="pdf-container"></div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf_viewer.min.js"></script>
     <script>
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
 
@@ -91,16 +79,8 @@
                 const pdf = await pdfjsLib.getDocument(pdfUrl).promise;
                 const container = document.getElementById('pdf-container');
 
-                const eventBus = new pdfjsViewer.EventBus();
-                const linkService = new pdfjsViewer.PDFLinkService({
-                    eventBus: eventBus,
-                    externalLinkTarget: 2
-                });
-                linkService.setDocument(pdf, null);
-
                 for (let i = 1; i <= pdf.numPages; i++) {
                     const page = await pdf.getPage(i);
-                    // Único viewport, escala 1.5, para canvas y anotaciones
                     const viewport = page.getViewport({ scale: 1.5 });
 
                     const pageWrapper = document.createElement('div');
@@ -124,24 +104,50 @@
 
                     const annotations = await page.getAnnotations();
 
-                    if (annotations.length > 0) {
-                        const annotationLayer = new pdfjsLib.AnnotationLayer({
-                            div: annotationLayerDiv,
-                            page: page,
-                            viewport: viewport.clone({ dontFlip: true }),
-                            linkService: linkService,
-                            downloadManager: null
+                    annotations.forEach(annot => {
+                        // Solo procesar enlaces con URL externa
+                        if (annot.subtype !== 'Link' || !annot.url) return;
+
+                        const rect = annot.rect;
+                        if (!rect || rect.length < 4) return;
+
+                        // Convertir coordenadas PDF a coordenadas de viewport
+                        const [x1, y1, x2, y2] = rect;
+                        const point1 = viewport.convertToViewportPoint(x1, y1);
+                        const point2 = viewport.convertToViewportPoint(x2, y2);
+
+                        const left = Math.min(point1[0], point2[0]);
+                        const top = Math.min(point1[1], point2[1]);
+                        const width = Math.abs(point2[0] - point1[0]);
+                        const height = Math.abs(point2[1] - point1[1]);
+
+                        // Saltar enlaces con área cero
+                        if (width === 0 || height === 0) return;
+
+                        // Crear el <a> manualmente
+                        const link = document.createElement('a');
+                        link.href = annot.url;
+                        link.target = '_blank';
+                        link.rel = 'noopener noreferrer';
+                        link.style.position = 'absolute';
+                        link.style.left = left + 'px';
+                        link.style.top = top + 'px';
+                        link.style.width = width + 'px';
+                        link.style.height = height + 'px';
+                        link.style.pointerEvents = 'auto';
+                        link.style.cursor = 'pointer';
+                        link.style.background = 'transparent';
+                        link.style.zIndex = '3';
+
+                        link.addEventListener('mouseenter', () => {
+                            link.style.background = 'rgba(0, 100, 255, 0.1)';
+                        });
+                        link.addEventListener('mouseleave', () => {
+                            link.style.background = 'transparent';
                         });
 
-                        await annotationLayer.render({
-                            annotations: annotations,
-                            div: annotationLayerDiv,
-                            page: page,
-                            viewport: viewport.clone({ dontFlip: true }),
-                            linkService: linkService,
-                            downloadManager: null
-                        });
-                    }
+                        annotationLayerDiv.appendChild(link);
+                    });
                 }
             } catch (e) {
                 console.error('Error al cargar PDF:', e);
