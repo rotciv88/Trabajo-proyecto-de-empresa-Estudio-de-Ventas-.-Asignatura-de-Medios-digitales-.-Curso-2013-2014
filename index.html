@@ -114,22 +114,15 @@
 
                     await page.render({ canvasContext: ctx, viewport: viewport }).promise;
 
-                // Obtener anotaciones (solo una vez)
+// Obtener anotaciones
 const annotations = await page.getAnnotations();
 
-// Crear la instancia de AnnotationLayer (clase, no objeto estático)
-const annotationLayer = new pdfjsLib.AnnotationLayer({
-    div: annotationLayerDiv,
-    page: page,                         // Clave: page debe ir en el constructor
-    viewport: viewport.clone({ dontFlip: true })
-});
-
-// Llamar al método render de la instancia
-await annotationLayer.render({
-    annotations: annotations,
-    div: annotationLayerDiv,
-    page: page,
+// Usar el método estático de AnnotationLayer.render
+pdfjsLib.AnnotationLayer.render({
     viewport: viewport.clone({ dontFlip: true }),
+    div: annotationLayerDiv,
+    annotations: annotations,
+    page: page,
     linkService: linkService,
     downloadManager: null
 });
