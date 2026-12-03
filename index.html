@@ -65,8 +65,8 @@
 
         /* Regla extra para la estructura interna de PDF.js */
         .annotation-layer .linkAnnotation > a {
-            pointer-events: auto;
-            cursor: pointer;
+            pointer-events: auto !important;
+            cursor: pointer !important;
         }
 
         .annotation-layer a:hover {
@@ -123,23 +123,27 @@
                     // Renderizar el canvas (la imagen del PDF)
                     await page.render({ canvasContext: ctx, viewport: viewport }).promise;
 
-                    // Renderizar la capa de anotaciones (los hipervínculos)
+                    // Renderizar la capa de anotaciones (solo si hay enlaces)
                     const annotations = await page.getAnnotations();
 
-                    const annotationLayer = new pdfjsLib.AnnotationLayer({
-                        div: annotationLayerDiv,
-                        page: page,
-                        viewport: viewport.clone({ dontFlip: true })
-                    });
+                    if (annotations.length > 0) {
+                        const annotationLayer = new pdfjsLib.AnnotationLayer({
+                            div: annotationLayerDiv,
+                            page: page,
+                            viewport: viewport.clone({ dontFlip: true }),
+                            linkService: linkService,
+                            downloadManager: null
+                        });
 
-                    await annotationLayer.render({
-                        annotations: annotations,
-                        div: annotationLayerDiv,
-                        page: page,
-                        viewport: viewport.clone({ dontFlip: true }),
-                        linkService: linkService,
-                        downloadManager: null
-                    });
+                        await annotationLayer.render({
+                            annotations: annotations,
+                            div: annotationLayerDiv,
+                            page: page,
+                            viewport: viewport.clone({ dontFlip: true }),
+                            linkService: linkService,
+                            downloadManager: null
+                        });
+                    }
                 }
             } catch (e) {
                 console.error('Error al cargar PDF:', e);
