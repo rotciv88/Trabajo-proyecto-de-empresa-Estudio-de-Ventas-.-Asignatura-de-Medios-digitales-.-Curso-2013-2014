@@ -3,19 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Presentación Ventas</title>
+    <title>Presentación Estudio de Ventas</title>
 
-    <!-- Etiquetas Open Graph para la vista previa en LinkedIn -->
-    <meta property="og:title" content="Presentación Ventas">
-    <meta property="og:description" content="Presentación sobre Ventas con hipervínculos interactivos.">
-    <!-- IMPORTANTE: Reemplaza 'TU-USUARIO' y 'TU-REPOSITORIO' por los datos reales -->
-    <meta property="og:image" content="https://github.com/rotciv88/Trabajo-proyecto-de-empresa-Estudio-de-Ventas-.-Asignatura-de-Medios-digitales-.-Curso-2013-2014/Ventas.jpg">
+    <meta property="og:title" content="Proyecto de Empresa: Estudio de Ventas">
+    <meta property="og:description" content="Presentación interactiva sobre el Estudio de Ventas.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://rotciv88.github.io/Trabajo-proyecto-de-empresa-Estudio-de-Ventas-.-Asignatura-de-Medios-digitales-.-Curso-2013-2014/">
+    <meta property="og:image" content="https://rotciv88.github.io/Trabajo-proyecto-de-empresa-Estudio-de-Ventas-.-Asignatura-de-Medios-digitales-.-Curso-2013-2014-/Ventas.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="627">
-    <meta property="og:type" content="website">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://rotciv88.github.io/Trabajo-proyecto-de-empresa-Estudio-de-Ventas-.-Asignatura-de-Medios-digitales-.-Curso-2013-2014-/Ventas.jpg">
 
     <style>
-        /* Protección anticopia: bloquea la selección de texto en la página */
         body {
             margin: 0;
             padding: 0;
@@ -46,24 +47,21 @@
     <div class="slide-container" id="presentation">
         <iframe 
             src="Ventas.pdf" 
-            title="Presentación PDF">
+            title="Presentación Estudio de Ventas PDF">
         </iframe>
     </div>
 
     <script>
-        // Bloquear clic derecho
         document.addEventListener('contextmenu', function(e) {
             e.preventDefault();
         });
 
-        // Bloquear copiar y cortar
         ['copy', 'cut'].forEach(function(event) {
             document.addEventListener(event, function(e) {
                 e.preventDefault();
             });
         });
 
-        // Bloquear arrastrar texto
         document.addEventListener('dragstart', function(e) {
             e.preventDefault();
         });
