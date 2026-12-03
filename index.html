@@ -52,8 +52,6 @@
             position: absolute;
             top: 0;
             left: 0;
-            right: 0;
-            bottom: 0;
             pointer-events: none;
             z-index: 2;
         }
@@ -103,6 +101,7 @@
                 for (let i = 1; i <= pdf.numPages; i++) {
                     const page = await pdf.getPage(i);
                     const viewport = page.getViewport({ scale: 1.5 });
+                    const viewportForAnnotations = page.getViewport({ scale: 1.0 });
 
                     const pageWrapper = document.createElement('div');
                     pageWrapper.className = 'page-wrapper';
@@ -115,8 +114,10 @@
 
                     const annotationLayerDiv = document.createElement('div');
                     annotationLayerDiv.className = 'annotation-layer';
-                    annotationLayerDiv.style.width = viewport.width + 'px';
-                    annotationLayerDiv.style.height = viewport.height + 'px';
+                    annotationLayerDiv.style.width = viewportForAnnotations.width + 'px';
+                    annotationLayerDiv.style.height = viewportForAnnotations.height + 'px';
+                    annotationLayerDiv.style.transform = 'scale(1.5)';
+                    annotationLayerDiv.style.transformOrigin = 'top left';
                     pageWrapper.appendChild(annotationLayerDiv);
 
                     container.appendChild(pageWrapper);
@@ -129,7 +130,7 @@
                         const annotationLayer = new pdfjsLib.AnnotationLayer({
                             div: annotationLayerDiv,
                             page: page,
-                            viewport: viewport.clone({ dontFlip: true }),
+                            viewport: viewportForAnnotations.clone({ dontFlip: true }),
                             linkService: linkService,
                             downloadManager: null
                         });
@@ -138,7 +139,7 @@
                             annotations: annotations,
                             div: annotationLayerDiv,
                             page: page,
-                            viewport: viewport.clone({ dontFlip: true }),
+                            viewport: viewportForAnnotations.clone({ dontFlip: true }),
                             linkService: linkService,
                             downloadManager: null
                         });
