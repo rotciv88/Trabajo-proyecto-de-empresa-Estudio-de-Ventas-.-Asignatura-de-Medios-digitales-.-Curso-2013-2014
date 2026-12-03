@@ -84,11 +84,11 @@
                 const pdf = await pdfjsLib.getDocument(pdfUrl).promise;
                 const container = document.getElementById('pdf-container');
 
-            const eventBus = new pdfjsViewer.EventBus();
-const linkService = new pdfjsViewer.PDFLinkService({
-    eventBus: eventBus,
-    externalLinkTarget: 2
-});// Abrir enlaces en nueva pestaña
+                // Crear eventBus y linkService UNA sola vez, antes del bucle
+                const eventBus = new pdfjsViewer.EventBus();
+                const linkService = new pdfjsViewer.PDFLinkService({
+                    eventBus: eventBus,
+                    externalLinkTarget: 2 // Abrir enlaces en nueva pestaña
                 });
 
                 for (let i = 1; i <= pdf.numPages; i++) {
@@ -112,61 +112,39 @@ const linkService = new pdfjsViewer.PDFLinkService({
 
                     container.appendChild(pageWrapper);
 
+                    // Renderizar el canvas (la imagen del PDF)
                     await page.render({ canvasContext: ctx, viewport: viewport }).promise;
-for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i);
-    const viewport = page.getViewport({ scale: 1.5 });
 
-    const pageWrapper = document.createElement('div');
-    pageWrapper.className = 'page-wrapper';
+                    // Renderizar la capa de anotaciones (los hipervínculos)
+                    const annotations = await page.getAnnotations();
 
-    const canvas = document.createElement('canvas');
-    canvas.height = viewport.height;
-    canvas.width = viewport.width;
-    const ctx = canvas.getContext('2d');
-    pageWrapper.appendChild(canvas);
+                    const annotationLayer = new pdfjsLib.AnnotationLayer({
+                        div: annotationLayerDiv,
+                        page: page,
+                        viewport: viewport.clone({ dontFlip: true })
+                    });
 
-    const annotationLayerDiv = document.createElement('div');
-    annotationLayerDiv.className = 'annotation-layer';
-    annotationLayerDiv.style.width = viewport.width + 'px';
-    annotationLayerDiv.style.height = viewport.height + 'px';
-    pageWrapper.appendChild(annotationLayerDiv);
-
-    container.appendChild(pageWrapper);
-
-    await page.render({ canvasContext: ctx, viewport: viewport }).promise;
-
-    // 👇 BLOQUE NUEVO: va aquí, después del render del canvas y antes del cierre del for
-    const annotations = await page.getAnnotations();
-
-    const annotationLayer = new pdfjsLib.AnnotationLayer({
-        div: annotationLayerDiv,
-        page: page,
-        viewport: viewport.clone({ dontFlip: true })
-    });
-
-    await annotationLayer.render({
-        annotations: annotations,
-        div: annotationLayerDiv,
-        page: page,
-        viewport: viewport.clone({ dontFlip: true }),
-        linkService: linkService,
-        downloadManager: null
-    });
-}  // ← cierre del for
-// Obtener anotaciones
-
+                    await annotationLayer.render({
+                        annotations: annotations,
+                        div: annotationLayerDiv,
+                        page: page,
+                        viewport: viewport.clone({ dontFlip: true }),
+                        linkService: linkService,
+                        downloadManager: null
+                    });
+                }
             } catch (e) {
                 console.error('Error al cargar PDF:', e);
                 document.getElementById('pdf-container').innerHTML = '<p>No se pudo cargar la presentación.</p>';
             }
         }
 
-        //document.addEventListener('contextmenu', e => e.preventDefault());
-        //document.addEventListener('selectstart', e => e.preventDefault());
-       // ['copy', 'cut'].forEach(event => {
-        //    document.addEventListener(event, e => e.preventDefault());
-       });
+        // Protección anticopia (comentada temporalmente para probar)
+        // document.addEventListener('contextmenu', e => e.preventDefault());
+        // document.addEventListener('selectstart', e => e.preventDefault());
+        // ['copy', 'cut'].forEach(event => {
+        //     document.addEventListener(event, e => e.preventDefault());
+        // });
 
         renderPDFWithLinks();
     </script>
