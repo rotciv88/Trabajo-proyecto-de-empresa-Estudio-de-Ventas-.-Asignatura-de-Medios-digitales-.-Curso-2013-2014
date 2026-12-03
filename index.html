@@ -84,11 +84,11 @@
                 const pdf = await pdfjsLib.getDocument(pdfUrl).promise;
                 const container = document.getElementById('pdf-container');
 
-                const eventBus = new pdfjsViewer.EventBus();
-                const eventBus = new pdfjsViewer.EventBus();
-                const linkService = new pdfjsViewer.PDFLinkService({
-                eventBus: eventBus,
-                externalLinkTarget: 2  // Abrir enlaces en nueva pestaña
+            const eventBus = new pdfjsViewer.EventBus();
+const linkService = new pdfjsViewer.PDFLinkService({
+    eventBus: eventBus,
+    externalLinkTarget: 2
+});// Abrir enlaces en nueva pestaña
                 });
 
                 for (let i = 1; i <= pdf.numPages; i++) {
@@ -113,20 +113,49 @@
                     container.appendChild(pageWrapper);
 
                     await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const viewport = page.getViewport({ scale: 1.5 });
 
+    const pageWrapper = document.createElement('div');
+    pageWrapper.className = 'page-wrapper';
+
+    const canvas = document.createElement('canvas');
+    canvas.height = viewport.height;
+    canvas.width = viewport.width;
+    const ctx = canvas.getContext('2d');
+    pageWrapper.appendChild(canvas);
+
+    const annotationLayerDiv = document.createElement('div');
+    annotationLayerDiv.className = 'annotation-layer';
+    annotationLayerDiv.style.width = viewport.width + 'px';
+    annotationLayerDiv.style.height = viewport.height + 'px';
+    pageWrapper.appendChild(annotationLayerDiv);
+
+    container.appendChild(pageWrapper);
+
+    await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+
+    // 👇 BLOQUE NUEVO: va aquí, después del render del canvas y antes del cierre del for
+    const annotations = await page.getAnnotations();
+
+    const annotationLayer = new pdfjsLib.AnnotationLayer({
+        div: annotationLayerDiv,
+        page: page,
+        viewport: viewport.clone({ dontFlip: true })
+    });
+
+    await annotationLayer.render({
+        annotations: annotations,
+        div: annotationLayerDiv,
+        page: page,
+        viewport: viewport.clone({ dontFlip: true }),
+        linkService: linkService,
+        downloadManager: null
+    });
+}  // ← cierre del for
 // Obtener anotaciones
-const annotations = await page.getAnnotations();
 
-// Usar el método estático de AnnotationLayer.render
-pdfjsLib.AnnotationLayer.render({
-    viewport: viewport.clone({ dontFlip: true }),
-    div: annotationLayerDiv,
-    annotations: annotations,
-    page: page,
-    linkService: linkService,
-    downloadManager: null
-});
-                }
             } catch (e) {
                 console.error('Error al cargar PDF:', e);
                 document.getElementById('pdf-container').innerHTML = '<p>No se pudo cargar la presentación.</p>';
