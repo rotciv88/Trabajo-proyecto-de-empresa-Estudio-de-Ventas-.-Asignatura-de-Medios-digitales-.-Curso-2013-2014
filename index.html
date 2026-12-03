@@ -110,18 +110,17 @@
 
                     await page.render({ canvasContext: ctx, viewport: viewport }).promise;
 
+                   // Dentro del bucle for, después de await page.render(...)
                     const annotations = await page.getAnnotations();
-                    const annotationLayer = new pdfjsViewer.AnnotationLayer({
-                        div: annotationLayerDiv,
-                        viewport: viewport,
-                        linkService: linkService
-                    });
-                    await annotationLayer.render({
-                        viewport: viewport.clone({ dontFlip: true }),
-                        div: annotationLayerDiv,
-                        annotations: annotations,
-                        page: page,
-                        linkService: linkService
+
+// Llamada correcta al método estático render
+                    await pdfjsViewer.AnnotationLayer.render({
+                    viewport: viewport.clone({ dontFlip: true }),
+                    div: annotationLayerDiv,
+                    annotations: annotations,
+                    page: page,
+                    linkService: linkService
+
                     });
                 }
             } catch (e) {
